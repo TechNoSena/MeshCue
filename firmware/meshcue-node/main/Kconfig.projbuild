@@ -1,0 +1,109 @@
+menu "MeshCue node"
+
+    config MESHCUE_WIFI_SSID
+        string "Pi access point SSID"
+        default "MeshCue"
+
+    config MESHCUE_WIFI_PASSWORD
+        string "Pi access point password"
+        default "meshcue1234"
+
+    config MESHCUE_PI_IP
+        string "Pi address"
+        default "192.168.4.1"
+        help
+            The Pi's address on its own access point.
+
+    config MESHCUE_PI_PORT
+        int "Pi UDP port"
+        default 5555
+
+    config MESHCUE_PROBES_PER_SLOT
+        int "Probes per slot"
+        range 1 60
+        default 6
+        help
+            How many ESP-NOW probes a node sends on its turn. More probes give
+            a steadier average but a slower cycle.
+
+    config MESHCUE_PROBE_GAP_MS
+        int "Gap between probes (ms)"
+        range 1 50
+        default 8
+        help
+            Needs FreeRTOS at 1000 Hz to be honoured; sdkconfig.defaults sets that.
+
+            8 ms is the validated setting. With 6 probes, an 8 ms gap and a
+            600 ms cycle on all four boards, about 97% of node reports carried
+            CSI, typically 4-7 samples from a 6-probe burst. At 3 ms, unpaced,
+            it was roughly one CSI per burst. Change it on all four boards or
+            none: mismatched timing makes the round robin fight itself.
+
+    config MESHCUE_TX_POWER_DBM
+        int "Transmit power (dBm)"
+        range 8 20
+        default 13
+        help
+            Full output is 20 dBm, which draws current spikes that a laptop USB
+            port often cannot supply — the board resets at phy_init. 13 dBm is
+            plenty for a 4 m room and much easier on the supply. Raise it only
+            if links are weak over a longer distance.
+
+    config MESHCUE_PROMISCUOUS
+        bool "Enable promiscuous mode for CSI"
+        default y
+        help
+            Leave this on. Measured on these boards: with promiscuous mode off,
+            the CSI callback fires essentially never (4 times in two minutes,
+            against 20,000 ESP-NOW frames received), while ESP-NOW itself works
+            perfectly. Promiscuous mode is what makes the driver report CSI
+            here, so the only reason to turn it off is to repeat that test.
+
+    config MESHCUE_CYCLE_PERIOD_MS
+        int "Minimum cycle period (ms)"
+        range 100 5000
+        default 600
+        help
+            Floor on how often a cycle may start. Measured on these boards, the
+            radio reports roughly 5.5 CSI measurements a second per node no
+            matter how many probes are sent — doubling the probe rate changed
+            nothing. Spread over three links that is about 1.8 samples per link
+            per second, so a cycle faster than ~600 ms mostly produces frames
+            with no measurement in them, which the dashboard then reports as
+            loss. Raise it if links still show gaps; lower it only if the CSI
+            rate per second actually rises.
+
+    config MESHCUE_FIX_TX_RATE
+        bool "Pin the probe transmit rate"
+        default y
+        help
+            Sends every probe at 6 Mbit/s legacy OFDM instead of letting the
+            driver pick. Rate adaptation changes the PHY format between probes,
+            which makes their CSI amplitudes incomparable.
+
+            If the build fails with an unknown type esp_now_rate_config_t, this
+            ESP-IDF is too old for the API — turn this off and rebuild. Nothing
+            else depends on it.
+
+    config MESHCUE_FALLBACK_NODE_ID
+        int "Fallback node id"
+        range 0 3
+        default 0
+        help
+            Used only when the board's MAC is not in the NODE_MACS table in
+            meshcue_node.c. Put your own MACs in that table instead.
+
+    config MESHCUE_ACTIVE_NODES
+        string "Nodes in use"
+        default "0,1,2,3"
+        help
+            Which node ids take part in the round robin, e.g. "0,1,3" to run
+            without N2. Each node hands over to the nearest node in use before
+            it, and the highest one in use ends the cycle. N0 always starts the
+            cycle, so it must be in the list.
+
+            Only a node whose predecessor or tail changes needs reflashing:
+            without N2, that is N3 alone (it now follows N1). On the Pi, start
+            the hub with the same list: --nodes 0,1,3.
+
+endmenu

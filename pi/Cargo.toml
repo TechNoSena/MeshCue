@@ -1,0 +1,13 @@
+[package]
+name = "meshcue"
+version = "0.1.0"
+edition = "2021"
+
+# No dependencies on purpose. The whole server is std-only, so a release build
+# takes seconds and cross-compiling for the Pi needs nothing but a linker.
+[dependencies]
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1

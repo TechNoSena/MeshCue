@@ -1,0 +1,2 @@
+source /home/anikaitsinha/Documents/MeshCue/firmware/meshcue-node/build/bootloader/gdbinit/symbols
+source /home/anikaitsinha/Documents/MeshCue/firmware/meshcue-node/build/bootloader/gdbinit/connect

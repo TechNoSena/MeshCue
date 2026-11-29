@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MeshCue Field</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: survey-plot instrument — status strip, plot panel with metre axes, metrics column */
+:root{
+  --bg:#0A0C11;
+  --panel:#11141B;
+  --panel-2:#161A23;
+  --rule:#242A36;
+  --rule-2:#333B4B;
+  --fg:#E9ECF2;
+  --muted:#A3ACBD;
+  --faint:#7C8699;
+  --band-0:#121829;
+  --band-7:#FFE9F2;
+  --accent:#6E8CF5;
+  --accent-2:#C78BFF;
+  --hot:#FF8FB8;
+  --cool:#19A7A2;
+  --good:#3FCB85;
+  --warn:#E8A33D;
+  --crit:#F26A7E;
+  --font-ui:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#EFF1F5; --panel:#FFFFFF; --panel-2:#F5F7FA;
+    --rule:#D5DAE4; --rule-2:#B4BCCB;
+    --fg:#151922; --muted:#4D5566; --faint:#6E7788;
+    --accent:#3B57D8; --accent-2:#8A42D6; --hot:#CE3F72; --cool:#0A7E7A;
+    --good:#167C4C; --warn:#8C5A00; --crit:#C23047;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#EFF1F5; --panel:#FFFFFF; --panel-2:#F5F7FA;
+  --rule:#D5DAE4; --rule-2:#B4BCCB;
+  --fg:#151922; --muted:#4D5566; --faint:#6E7788;
+  --accent:#3B57D8; --accent-2:#8A42D6; --hot:#CE3F72; --cool:#0A7E7A;
+  --good:#167C4C; --warn:#8C5A00; --crit:#C23047;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--font-ui); font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.app{
+  max-width:1420px; margin:0 auto;
+  padding:0 16px; padding-block:16px 24px;
+  display:flex; flex-direction:column; gap:12px;
+}
+
+/* ---------- head ---------- */
+.head{
+  display:flex; flex-wrap:wrap; align-items:center; gap:14px 18px;
+  border:1px solid var(--rule); background:var(--panel);
+  padding:12px 14px;
+}
+.brand{display:flex; align-items:center; gap:11px}
+.brand svg{display:block}
+.brand .name{font-size:20px; font-weight:700; letter-spacing:-.015em; line-height:1.1}
+.brand .role{font-family:var(--font-mono); font-size:12px; color:var(--faint); letter-spacing:.06em; text-transform:uppercase}
+.head-sep{width:1px; align-self:stretch; background:var(--rule)}
+.stats{display:flex; flex-wrap:wrap; gap:0 20px; align-items:center}
+.stat{display:flex; align-items:baseline; gap:7px}
+.stat .lbl{font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--faint); font-weight:500}
+.stat .val{font-family:var(--font-mono); font-size:15px; font-weight:500; font-variant-numeric:tabular-nums}
+.src{display:flex; align-items:center; gap:8px; font-size:14px}
+.led{width:9px; height:9px; flex:none; background:var(--faint)}
+.led.live{background:var(--good)} .led.sim{background:var(--warn)} .led.off{background:var(--crit)}
+.spacer{flex:1 1 16px}
+
+.ctl{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+input[type=text]{
+  font-family:var(--font-mono); font-size:13px;
+  width:236px; max-width:52vw; padding:8px 10px;
+  color:var(--fg); background:var(--panel-2);
+  border:1px solid var(--rule); border-radius:2px;
+}
+input[type=text]::placeholder{color:var(--faint)}
+button{
+  font-family:var(--font-ui); font-size:13.5px; font-weight:500; color:var(--fg);
+  background:var(--panel-2); border:1px solid var(--rule); border-radius:2px;
+  padding:8px 12px; cursor:pointer;
+}
+button:hover{border-color:var(--rule-2)}
+button[aria-pressed=true]{background:var(--fg); color:var(--panel); border-color:var(--fg)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+
+/* ---------- panels ---------- */
+.cols{display:grid; grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr); gap:12px; align-items:start}
+@media (max-width:1000px){ .cols{grid-template-columns:minmax(0,1fr)} }
+.panel{border:1px solid var(--rule); background:var(--panel); min-width:0}
+.panel > h2{
+  margin:0; padding:10px 14px;
+  font-size:13px; font-weight:600; letter-spacing:.1em; text-transform:uppercase;
+  border-bottom:1px solid var(--rule);
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+}
+.panel > h2 .hint{font-family:var(--font-mono); font-size:12.5px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--faint)}
+
+.plot-wrap{padding:12px}
+.stage{position:relative; width:100%; aspect-ratio:1/1; background:#070910; border:1px solid var(--rule)}
+:root[data-theme="light"] .stage, :root:not([data-theme="dark"]) .stage{background:#070910}
+#field{position:absolute; display:block}
+#over{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+.tip{
+  position:absolute; pointer-events:none; z-index:3;
+  padding:6px 8px; background:var(--panel); border:1px solid var(--rule-2);
+  font-family:var(--font-mono); font-size:12.5px; line-height:1.45;
+  font-variant-numeric:tabular-nums; transform:translate(-50%,-130%); white-space:nowrap;
+}
+.plot-foot{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; padding-top:12px}
+.scale{display:flex; flex-direction:column; gap:4px}
+.scale .cap{font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--faint); font-weight:500}
+.swatches{display:flex}
+.sw{width:34px; height:14px; border:1px solid rgba(0,0,0,.35)}
+.ticks{display:flex; font-family:var(--font-mono); font-size:12.5px; color:var(--faint); font-variant-numeric:tabular-nums}
+.ticks span{width:34px; margin-left:-9px; text-align:center}
+.ticks span:first-child{margin-left:-6px}
+.toggles{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto}
+
+/* ---------- metrics ---------- */
+.col{display:flex; flex-direction:column; gap:12px; min-width:0}
+.readout{display:grid; grid-template-columns:auto 1fr; gap:12px 18px; padding:14px}
+.read-k{font-size:12.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--faint); font-weight:500; align-self:center}
+.read-v{font-family:var(--font-mono); font-variant-numeric:tabular-nums; font-size:16px}
+.read-v.xl{font-size:30px; letter-spacing:-.02em; line-height:1.05}
+.read-v .u{font-size:14px; color:var(--faint); margin-left:4px}
+.bar{position:relative; height:10px; background:var(--panel-2); border:1px solid var(--rule); min-width:110px; align-self:center}
+.bar i{position:absolute; inset:0 auto 0 0; background:var(--accent)}
+.barline{display:flex; align-items:center; gap:10px}
+
+table{width:100%; border-collapse:collapse; font-size:14px}
+.scroll{overflow-x:auto}
+th{
+  text-align:left; font-size:12px; font-weight:600; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--faint); padding:8px 12px; border-bottom:1px solid var(--rule); white-space:nowrap;
+}
+td{padding:8px 12px; border-bottom:1px solid var(--rule); vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+td.n{font-family:var(--font-mono); font-size:14px; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap}
+td.id{font-family:var(--font-mono); font-size:14px; color:var(--muted); white-space:nowrap}
+.spark{display:block; width:80px; height:22px}
+
+.nodes{display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
+.node{display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-right:1px solid var(--rule); border-bottom:1px solid var(--rule); min-width:0}
+.node:nth-child(2n){border-right:0}
+.node:nth-last-child(-n+2){border-bottom:0}
+.node .nm{font-family:var(--font-mono); font-size:15px; font-weight:700}
+.node .mac{font-family:var(--font-mono); font-size:12.5px; color:var(--faint); overflow:hidden; text-overflow:ellipsis}
+.node .st{font-family:var(--font-mono); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+.node .meta{min-width:0}
+
+.chartbox{padding:12px 14px}
+#activity{display:block; width:100%; height:96px}
+
+.note{font-size:14px; color:var(--muted); line-height:1.65; max-width:78ch; padding:0 2px}
+.note code{font-family:var(--font-mono); font-size:13px; color:var(--fg)}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M13 1.5V24.5M1.5 13H24.5" stroke="currentColor" stroke-width="0.8" opacity=".45"/>
+        <circle cx="13" cy="13" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="13" cy="13" r="1.6" fill="currentColor"/>
+      </svg>
+      <div>
+        <div class="name">MeshCue</div>
+        <div class="role">CSI presence field</div>
+      </div>
+    </div>
+
+    <div class="head-sep" aria-hidden="true"></div>
+
+    <div class="stats" role="status" aria-live="polite">
+      <span class="src"><span class="led sim" id="srcLed"></span><span id="srcLabel">Simulated</span></span>
+      <span class="stat"><span class="lbl">Cycle</span><span class="val" id="cycleNo">0</span></span>
+      <span class="stat"><span class="lbl">Rate</span><span class="val" id="rate">0.0</span></span>
+      <span class="stat"><span class="lbl">Loss</span><span class="val" id="loss">0.0%</span></span>
+      <span class="stat"><span class="lbl">Baseline</span><span class="val" id="calAge">none</span></span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="ctl">
+      <input type="text" id="wsUrl" value="ws://raspberrypi.local:8080/ws" aria-label="MeshCue WebSocket address" placeholder="ws://host:8080/ws">
+      <button id="connect">Connect</button>
+      <button id="calibrate" title="Store the current link values as the empty-room baseline">Calibrate</button>
+    </div>
+  </header>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>Field <span class="hint" id="fieldHint">4.00 × 4.00 m · 6 links · matched filter, 16 × 16 cells</span></h2>
+      <div class="plot-wrap">
+        <div class="stage" id="stage">
+          <canvas id="field"></canvas>
+          <canvas id="over"></canvas>
+          <div class="tip" id="tip" hidden></div>
+        </div>
+        <div class="plot-foot">
+          <div class="scale">
+            <span class="cap">Disturbance</span>
+            <div class="swatches" id="swatches" aria-hidden="true"></div>
+            <div class="ticks" id="scaleTicks"></div>
+          </div>
+          <div class="toggles">
+            <button id="tBands" aria-pressed="true">Bands</button>
+            <button id="tFlow" aria-pressed="true">Flow</button>
+            <button id="tLinks" aria-pressed="true">Links</button>
+            <button id="tTrail" aria-pressed="true">Trail</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="col">
+      <section class="panel">
+        <h2>Estimate <span class="hint">best match, smoothed</span></h2>
+        <div class="readout">
+          <span class="read-k">Position</span>
+          <span class="read-v xl" id="pos">—<span class="u">m</span></span>
+          <span class="read-k">Confidence</span>
+          <span class="barline"><span class="bar"><i id="confBar" style="width:0%"></i></span><span class="read-v" id="confVal">0.00</span></span>
+          <span class="read-k">Speed</span>
+          <span class="read-v" id="speed">0.00 m/s</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Links <span class="hint">attenuation vs baseline</span></h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Link</th><th>Last 60</th><th style="text-align:right">Atten</th><th style="text-align:right">Var</th><th style="text-align:right">Loss</th></tr></thead>
+            <tbody id="linkRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Activity <span class="hint">mean disturbance, 120 cycles</span></h2>
+        <div class="chartbox"><canvas id="activity"></canvas></div>
+      </section>
+
+      <section class="panel">
+        <h2>Nodes <span class="hint">ESP32-WROVER-IE</span></h2>
+        <div class="nodes" id="nodeCards"></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="note" id="note">
+    Not connected, so this is a simulation: a walker crosses a 4 m room and the six link values are synthesised from
+    it. Enter the Pi's address (<code>ws://host:8080/ws</code>) to switch to live data. Each cycle the Pi sends six
+    numbers; the imaging and all drawing happen in this browser, so the Pi's job stays small.
+  </p>
+</div>
+
+<script>
+"use strict";
+
+/* ===== geometry ===== */
+const GRID = 16, LEVELS = 8, INSET = 0.0625;
+/* The hub owns the geometry and sends it with every frame — a dashboard that
+   disagrees with the hub about how big the array is draws confident nonsense. */
+let ROOM = 4.0;
+const MACS = [
+  "e0:8c:fe:b9:57:6c", "28:05:a5:45:08:30",
+  "e0:8c:fe:b9:5e:5c", "28:05:a5:45:16:04",
+];
+let NODES = [];
+function placeNodes() {
+  const i = ROOM * INSET, f = ROOM - i;
+  const xy = [[i, i], [f, i], [f, f], [i, f]];
+  NODES = xy.map(([x, y], id) => ({ id, mac: MACS[id], x, y }));
+}
+placeNodes();
+const LINKS = [];
+for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) LINKS.push({ a, b, name: `N${a}–N${b}` });
+
+/* Which nodes are in use. The hub sends this (--nodes 0,1,3 runs without N2);
+   a link to a node that is not in use is hidden and left out of the solve —
+   read as zero it would count as a clear link and push the estimate away. */
+let ACTIVE = [true, true, true, true];
+const linkOn = L => ACTIVE[L.a] && ACTIVE[L.b];
+let ON = LINKS.map((_, i) => i);
+
+/* Ellipse width. The hub sends its own value; this is the same rule, for the
+   simulator before the hub has spoken: a Fresnel zone grows with the square
+   root of the link length, and a hand does not shrink when the nodes move in. */
+const lambdaFor = room => Math.max(0.635 * Math.sqrt(0.125 * room * (1 - 2 * INSET)), 0.18);
+let LAMBDA = lambdaFor(ROOM);
+const SHARP = 1.6;       // how fast the shadow falls off past the line of sight
+const SIGMA = 0.45;      // match tolerance
+const QUIET = 0.08;      // below this the room counts as empty
+
+/* The forward model: what the six links look like with someone at (x, y). */
+function predict(x, y) {
+  return LINKS.map(({ a, b }) => {
+    const A = NODES[a], B = NODES[b];
+    const dAB = Math.hypot(A.x - B.x, A.y - B.y);
+    const excess = Math.hypot(x - A.x, y - A.y) + Math.hypot(x - B.x, y - B.y) - dAB;
+    return Math.exp(-Math.pow(excess / LAMBDA, 2) * SHARP);
+  });
+}
+
+/* How far (x, y) lies outside the outline of the nodes in use; <= 0 inside.
+   Same rule as field.rs: with three nodes, cells beyond the triangle are seen
+   by one link only and read exactly like a point on it, so they sit out. */
+function outsideHull(x, y) {
+  const poly = NODES.filter(n => ACTIVE[n.id]);
+  if (poly.length < 3) return -1;
+  const gx = poly.reduce((s, p) => s + p.x, 0) / poly.length, gy = poly.reduce((s, p) => s + p.y, 0) / poly.length;
+  let worst = -Infinity;
+  for (let k = 0; k < poly.length; k++) {
+    const a = poly[k], b = poly[(k + 1) % poly.length];
+    const len = Math.max(1e-6, Math.hypot(b.x - a.x, b.y - a.y));
+    const side = (px, py) => ((b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x)) / len;
+    worst = Math.max(worst, side(gx, gy) > 0 ? -side(x, y) : side(x, y));
+  }
+  return worst;
+}
+
+/* One template per cell. */
+let TEMPLATES = [], EXCLUDED = [];
+function buildTemplates() {
+  TEMPLATES = []; EXCLUDED = [];
+  for (let gy = 0; gy < GRID; gy++) {
+    for (let gx = 0; gx < GRID; gx++) {
+      const x = (gx + 0.5) * ROOM / GRID, y = (gy + 0.5) * ROOM / GRID;
+      TEMPLATES.push(predict(x, y));
+      EXCLUDED.push(outsideHull(x, y) > 0.5 * LAMBDA);
+    }
+  }
+}
+buildTemplates();
+
+/* Adopt the hub's geometry. Everything downstream — node positions, ellipse
+   width, cell templates — is derived from it, so they all have to be rebuilt
+   together or the picture silently mixes two different rooms. */
+function setRoom(m) {
+  if (!(m > 0) || Math.abs(m - ROOM) < 1e-4) return;
+  ROOM = m;
+  LAMBDA = lambdaFor(ROOM);
+  placeNodes();
+  buildTemplates();
+}
+
+function setLambda(v) {
+  if (!(v > 0) || Math.abs(v - LAMBDA) < 1e-4) return;
+  LAMBDA = v;
+  buildTemplates();
+}
+
+/* Node positions from the hub, so a triangle layout is drawn as a triangle. */
+function setPositions(list) {
+  let moved = false;
+  list.forEach(n => {
+    const P = NODES[n.id];
+    if (!P || typeof n.x !== "number" || typeof n.y !== "number") return;
+    if (Math.abs(P.x - n.x) > 1e-4 || Math.abs(P.y - n.y) > 1e-4) { P.x = n.x; P.y = n.y; moved = true; }
+  });
+  if (moved) buildTemplates();
+}
+
+function setActive(list) {
+  const next = [0, 1, 2, 3].map(i => list[i] !== false);
+  if (next.every((v, i) => v === ACTIVE[i])) return;
+  ACTIVE = next;
+  ON = LINKS.map((L, i) => i).filter(i => linkOn(LINKS[i]));
+  buildTemplates();
+  state.links.forEach(L => { if (L.el) L.el.row.style.display = linkOn(L) ? "" : "none"; });
+  state.nodes.forEach(n => { if (n.el) n.el.card.style.display = ACTIVE[n.id] ? "" : "none"; });
+}
+
+/* Matched filter: how well does each cell explain the six measurements?
+   Not a backprojection — with four corner nodes only the diagonals cross the
+   middle of the room, so smearing each blocked link along its own corridor
+   leaves a ridge and the answer slides into a corner. Scoring the forward
+   model per cell uses the clear links as evidence too. */
+function solve(y) {
+  const out = state.target;
+  const ymax = Math.max(0, ...ON.map(l => y[l]));
+  if (ymax < QUIET) {
+    out.fill(0);
+    return;
+  }
+  const ynorm2 = ON.reduce((s, l) => s + y[l] * y[l], 0);
+  const denom = 2 * SIGMA * SIGMA * Math.max(ynorm2, 0.04);
+  let max = 1e-6;
+  for (let i = 0; i < TEMPLATES.length; i++) {
+    if (EXCLUDED[i]) { out[i] = 0; continue; }
+    const t = TEMPLATES[i];
+    let dot = 0, tt = 0;
+    for (const l of ON) { dot += y[l] * t[l]; tt += t[l] * t[l]; }
+    // capped at a full block, as in field.rs: otherwise a cell barely
+    // touching a link explains any reading by scaling its faint shadow up
+    const amp = tt > 1e-9 ? Math.min(1, Math.max(0, dot / tt)) : 0;
+    let err = 0;
+    for (const l of ON) { const r = y[l] - amp * t[l]; err += r * r; }
+    const score = Math.exp(-err / denom);
+    out[i] = score;
+    if (score > max) max = score;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= max;
+}
+
+function peak() {
+  let bi = 0, bv = -1;
+  for (let i = 0; i < state.grid.length; i++) {
+    if (state.grid[i] > bv) { bv = state.grid[i]; bi = i; }
+  }
+  const gx = bi % GRID, gy = (bi - gx) / GRID;
+  const at = (x, y) => (x < 0 || y < 0 || x >= GRID || y >= GRID) ? 0 : state.grid[y * GRID + x];
+  const sub = (m, c, p) => { const d = m - 2 * c + p; return Math.abs(d) < 1e-6 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (m - p) / d)); };
+  const px = (gx + 0.5 + sub(at(gx - 1, gy), bv, at(gx + 1, gy))) * ROOM / GRID;
+  const py = (gy + 0.5 + sub(at(gx, gy - 1), bv, at(gx, gy + 1))) * ROOM / GRID;
+
+  // a near-equal rival elsewhere means the geometry cannot tell the two apart:
+  // positions mirrored about a diagonal read almost the same
+  let rival = 0;
+  for (let i = 0; i < state.grid.length; i++) {
+    const cx = ((i % GRID) + 0.5) * ROOM / GRID;
+    const cy = (Math.floor(i / GRID) + 0.5) * ROOM / GRID;
+    // a quarter of the room, not a fixed metre — the Rust side was fixed the same way
+    if (Math.hypot(cx - px, cy - py) >= ROOM / 4 && state.grid[i] > rival) rival = state.grid[i];
+  }
+  if (state.fp) {
+    const c = state.fp.present ? Math.max(0, Math.min(1, state.fp.margin * 3)) : 0;
+    return { x: px, y: py, conf: c };
+  }
+  const unique = bv > 1e-6 ? 1 - rival / bv : 0;
+  const strength = Math.min(1, Math.max(0, ...state.links.filter(linkOn).map(L => L.atten)) / 0.35);
+  return { x: px, y: py, conf: Math.max(0, Math.min(1, unique * 2.2)) * strength };
+}
+
+/* ===== simulator ===== */
+/* ===== palette =====
+   Eight solid bands, the same colours bandColor() uses in the shader, so the
+   legend and the 2D fallback match the WebGL picture. */
+const BANDS = [
+  [16, 22, 38], [18, 50, 72], [17, 85, 97], [19, 124, 123],
+  [74, 113, 216], [136, 106, 236], [206, 116, 194], [255, 179, 206],
+];
+const hex = c => "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+
+/* ===== state =====
+   Everything the page draws from. This declaration — and the palette above —
+   had gone missing from the file, so the script stopped at the first use of
+   state and the page sat on "Simulated, cycle 0". */
+const state = {
+  live: false,
+  cycle: 0, rate: 0, loss: 0,
+  calibrating: false, calibratedAt: null,
+  grid: new Float32Array(GRID * GRID),
+  target: new Float32Array(GRID * GRID),
+  est: { x: ROOM / 2, y: ROOM / 2, conf: 0, speed: 0 },
+  trail: [], posHist: [],
+  links: LINKS.map(L => ({ ...L, atten: 0, varr: 0, loss: 0, hist: new Float32Array(60) })),
+  nodes: [0, 1, 2, 3].map(id => ({ id, mac: MACS[id], online: false, pps: 0, rssi: 0 })),
+  activity: new Float32Array(120),
+  show: { bands: true, flow: true, links: true, trail: true },
+  hover: null,
+  fp: null,          // set by the hub when a fingerprint is loaded
+};
+
+const sim = {
+  t: Math.random() * 100,
+  walker(t) {
+    const m = 0.55, r = (ROOM / 2 - m) * 0.86;
+    return { x: ROOM / 2 + r * Math.sin(t * 0.37) * Math.cos(t * 0.11), y: ROOM / 2 + r * Math.sin(t * 0.23 + 1.1) };
+  },
+  step(dt) {
+    this.t += dt;
+    const p = this.walker(this.t), prev = this.walker(this.t - 0.2);
+    const moving = Math.hypot(p.x - prev.x, p.y - prev.y) / 0.2;
+    const y = new Float32Array(LINKS.length);
+    state.links.forEach((L, i) => {
+      if (!linkOn(L)) { L.atten = 0; L.varr = 0; L.loss = 0; return; }
+      const A = NODES[L.a], B = NODES[L.b];
+      const dAB = Math.hypot(A.x - B.x, A.y - B.y);
+      const excess = Math.hypot(p.x - A.x, p.y - A.y) + Math.hypot(p.x - B.x, p.y - B.y) - dAB;
+      const shadow = Math.exp(-Math.pow(excess / LAMBDA, 2) * 1.6);
+      const atten = Math.max(0, shadow * (0.72 + 0.28 * Math.sin(this.t * 1.7 + i)) + (Math.random() - 0.5) * 0.035);
+      L.atten = L.atten * 0.55 + atten * 0.45;
+      L.varr = L.varr * 0.7 + (shadow * moving * 0.5 + Math.random() * 0.02) * 0.3;
+      L.loss = Math.max(0, L.loss * 0.95 + (Math.random() < 0.04 ? Math.random() * 0.04 : 0));
+      y[i] = L.atten;
+    });
+    const live = state.links.filter(linkOn);
+    state.loss = live.reduce((s, L) => s + L.loss, 0) / Math.max(1, live.length) * 100;
+    state.nodes.forEach(n => { n.pps = 48 + Math.round(Math.sin(this.t * 2 + n.id) * 3); n.rssi = -46 - Math.round(4 + Math.sin(this.t + n.id) * 3); });
+    return y;
+  },
+};
+
+/* ===== cycle tick ===== */
+let lastTick = performance.now(), rateEMA = 0;
+function tick() {
+  const now = performance.now(), dt = Math.min(0.5, (now - lastTick) / 1000);
+  lastTick = now;
+  rateEMA = rateEMA * 0.8 + (1 / Math.max(dt, 1e-3)) * 0.2;
+  if (!state.live) { solve(sim.step(dt)); state.cycle++; state.rate = rateEMA; }
+  state.links.forEach(L => { L.hist.copyWithin(0, 1); L.hist[L.hist.length - 1] = L.atten; });
+  state.activity.copyWithin(0, 1);
+  const live = state.links.filter(linkOn);
+  state.activity[state.activity.length - 1] = live.reduce((s, L) => s + L.atten, 0) / Math.max(1, live.length);
+
+  // speed over a one-second window; per-frame deltas are mostly smoothing noise
+  state.posHist.push({ t: now, x: state.est.x, y: state.est.y });
+  while (state.posHist.length > 2 && now - state.posHist[0].t > 1000) state.posHist.shift();
+  const h0 = state.posHist[0], dts = (now - h0.t) / 1000;
+  state.est.speed = dts > 0.2 ? Math.hypot(state.est.x - h0.x, state.est.y - h0.y) / dts : 0;
+
+  renderMetrics();
+}
+
+function advance(dtf) {
+  const k = 1 - Math.pow(0.0015, dtf);
+  for (let i = 0; i < state.grid.length; i++) state.grid[i] += (state.target[i] - state.grid[i]) * k;
+  const p = peak(), ke = 1 - Math.pow(0.02, dtf);
+  state.est.x += (p.x - state.est.x) * ke;
+  state.est.y += (p.y - state.est.y) * ke;
+  state.est.conf += (p.conf - state.est.conf) * ke;
+  if (state.show.trail) {
+    const last = state.trail[state.trail.length - 1];
+    if (!last || Math.hypot(last.x - state.est.x, last.y - state.est.y) > 0.012) {
+      state.trail.push({ x: state.est.x, y: state.est.y });
+      if (state.trail.length > 90) state.trail.shift();
+    }
+  }
+}
+
+/* ===== plot rect (square, leaving room for the axes) ===== */
+const AXIS = { l: 40, b: 30 };
+const stage = document.getElementById("stage");
+const fieldCanvas = document.getElementById("field");
+const over = document.getElementById("over");
+const octx = over.getContext("2d");
+let plot = { x: AXIS.l, y: 0, w: 10, h: 10 };
+
+function layout() {
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  const size = Math.max(40, Math.min(sw - AXIS.l, sh - AXIS.b));
+  plot = { x: AXIS.l, y: Math.max(0, (sh - AXIS.b - size) / 2), w: size, h: size };
+  fieldCanvas.style.left = plot.x + "px";
+  fieldCanvas.style.top = plot.y + "px";
+  fieldCanvas.style.width = plot.w + "px";
+  fieldCanvas.style.height = plot.h + "px";
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  for (const [c, w, h] of [[fieldCanvas, plot.w, plot.h], [over, sw, sh]]) {
+    const W2 = Math.round(w * dpr), H2 = Math.round(h * dpr);
+    if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
+  }
+  drawActivity();
+}
+
+/* ===== WebGL: flat contour bands ===== */
+let gl = null, prog = null, tex = null, uni = {}, texData = new Uint8Array(GRID * GRID);
+
+const VS = `attribute vec2 aPos; varying vec2 vUv;
+void main(){
+  // y flipped: grid row 0 is the TOP of the room, as the overlay draws it. Unflipped,
+  // every blob sat mirrored top-to-bottom against its own crosshair.
+  vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const FS = `
+#ifdef GL_OES_standard_derivatives
+#extension GL_OES_standard_derivatives : enable
+#define HAS_FW 1
+#endif
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform float uTime, uBands, uFlow, uGrid, uLevels;
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++){ v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+
+vec4 crw(float t){
+  float t2 = t * t, t3 = t2 * t;
+  return vec4(-0.5*t3 + t2 - 0.5*t, 1.5*t3 - 2.5*t2 + 1.0, -1.5*t3 + 2.0*t2 + 0.5*t, 0.5*t3 - 0.5*t2);
+}
+float sampleField(vec2 uv){
+  vec2 c = uv * uGrid - 0.5;
+  vec2 i = floor(c), f = c - i;
+  vec4 wx = crw(f.x), wy = crw(f.y);
+  float acc = 0.0;
+  for (int m = -1; m <= 2; m++){
+    float row = 0.0;
+    for (int n = -1; n <= 2; n++){
+      vec2 t = (i + vec2(float(n), float(m)) + 0.5) / uGrid;
+      float s = texture2D(uTex, clamp(t, 0.0, 1.0)).r;
+      row += s * (n == -1 ? wx.x : n == 0 ? wx.y : n == 1 ? wx.z : wx.w);
+    }
+    acc += row * (m == -1 ? wy.x : m == 0 ? wy.y : m == 1 ? wy.z : wy.w);
+  }
+  return clamp(acc, 0.0, 1.0);
+}
+
+// eight flat steps; no gradient between them
+vec3 bandColor(float idx){
+  if (idx < 0.5) return vec3(0.063, 0.086, 0.149);
+  if (idx < 1.5) return vec3(0.071, 0.196, 0.282);
+  if (idx < 2.5) return vec3(0.067, 0.333, 0.380);
+  if (idx < 3.5) return vec3(0.075, 0.486, 0.482);
+  if (idx < 4.5) return vec3(0.290, 0.443, 0.847);
+  if (idx < 5.5) return vec3(0.533, 0.416, 0.925);
+  if (idx < 6.5) return vec3(0.808, 0.455, 0.761);
+  return vec3(1.000, 0.702, 0.808);
+}
+
+void main(){
+  vec2 uv = vUv;
+  vec2 warp = vec2(fbm(uv * 2.6 + vec2(uTime * 0.04, -uTime * 0.028)),
+                   fbm(uv * 2.6 + vec2(4.7 - uTime * 0.032, uTime * 0.036))) - 0.5;
+  float v = sampleField(uv + warp * 0.010 * uFlow);
+
+  float n = v * uLevels;
+  vec3 col;
+  if (uBands > 0.5) {
+    col = bandColor(floor(n));
+    // crisp boundary line where the value crosses a band edge
+    #ifdef HAS_FW
+      float w = max(fwidth(n) * 0.8, 0.015);
+    #else
+      float w = 0.03;
+    #endif
+    float f = fract(n);
+    float boundary = 1.0 - smoothstep(0.0, w, min(f, 1.0 - f));
+    col = mix(col, vec3(0.92, 0.95, 1.0), boundary * 0.55 * step(0.6, n));
+  } else {
+    float f = fract(n);
+    col = mix(bandColor(floor(n)), bandColor(floor(n) + 1.0), f);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function initGL() {
+  gl = fieldCanvas.getContext("webgl", { antialias: false, alpha: false });
+  if (!gl) return false;
+  gl.getExtension("OES_standard_derivatives");
+  const sh = (t, src) => {
+    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; }
+    return s;
+  };
+  const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
+  if (!vs || !fs) return false;
+  prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return false; }
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "aPos");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  for (const n of ["uTex", "uTime", "uBands", "uFlow", "uGrid", "uLevels"]) uni[n] = gl.getUniformLocation(prog, n);
+  gl.uniform1i(uni.uTex, 0);
+  gl.uniform1f(uni.uGrid, GRID);
+  gl.uniform1f(uni.uLevels, LEVELS);
+  return true;
+}
+
+function drawGL(time) {
+  if (!gl) return;
+  for (let i = 0; i < texData.length; i++) texData[i] = Math.max(0, Math.min(255, state.grid[i] * 255)) | 0;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, GRID, GRID, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, texData);
+  gl.uniform1f(uni.uTime, time);
+  gl.uniform1f(uni.uBands, state.show.bands ? 1 : 0);
+  gl.uniform1f(uni.uFlow, state.show.flow && !reduceMotion() ? 1 : 0);
+  gl.viewport(0, 0, fieldCanvas.width, fieldCanvas.height);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* Canvas2D fallback */
+const fb = {};
+function drawFallback() {
+  const c = fieldCanvas, ctx = fb.ctx || (fb.ctx = c.getContext("2d"));
+  const S = 96;
+  if (!fb.img) { fb.tmp = document.createElement("canvas"); fb.tmp.width = fb.tmp.height = S; fb.tctx = fb.tmp.getContext("2d"); fb.img = fb.tctx.createImageData(S, S); }
+  const at = (x, y) => state.grid[Math.min(GRID - 1, Math.max(0, y)) * GRID + Math.min(GRID - 1, Math.max(0, x))];
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const gx = i / S * GRID - 0.5, gy = j / S * GRID - 0.5;
+    const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
+    const v = (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+    const k = Math.max(0, Math.min(BANDS.length - 1, Math.floor(v * LEVELS)));
+    const col = BANDS[k], o = (j * S + i) * 4;
+    fb.img.data[o] = col[0]; fb.img.data[o + 1] = col[1]; fb.img.data[o + 2] = col[2]; fb.img.data[o + 3] = 255;
+  }
+  fb.tctx.putImageData(fb.img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(fb.tmp, 0, 0, c.width, c.height);
+}
+
+/* ===== overlay: axes, links, nodes, estimate ===== */
+function isLight() {
+  const a = document.documentElement.getAttribute("data-theme");
+  if (a === "light") return true;
+  if (a === "dark") return false;
+  return window.matchMedia("(prefers-color-scheme: light)").matches;
+}
+function reduceMotion() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+function tok(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888"; }
+
+const X = x => plot.x + x / ROOM * plot.w;
+const Y = y => plot.y + y / ROOM * plot.h;
+
+function drawOverlay(time) {
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  octx.clearRect(0, 0, sw, sh);
+  const ink = "rgba(233,236,242,";          // the plot is always dark
+
+  /* axes */
+  octx.font = '400 12.5px "JetBrains Mono", monospace';
+  octx.strokeStyle = ink + "0.5)";
+  octx.fillStyle = ink + "0.72)";
+  octx.lineWidth = 1;
+  octx.beginPath();
+  octx.moveTo(plot.x - 0.5, plot.y); octx.lineTo(plot.x - 0.5, plot.y + plot.h);
+  octx.moveTo(plot.x, plot.y + plot.h + 0.5); octx.lineTo(plot.x + plot.w, plot.y + plot.h + 0.5);
+  octx.stroke();
+  for (let m = 0; m <= ROOM; m += 0.5) {
+    const major = Number.isInteger(m);
+    const len = major ? 7 : 4;
+    octx.beginPath();
+    octx.moveTo(plot.x - 0.5, Y(m)); octx.lineTo(plot.x - 0.5 - len, Y(m));
+    octx.moveTo(X(m), plot.y + plot.h + 0.5); octx.lineTo(X(m), plot.y + plot.h + 0.5 + len);
+    octx.stroke();
+    if (major) {
+      octx.textAlign = "right"; octx.textBaseline = "middle";
+      octx.fillText(m.toFixed(0), plot.x - 11, Y(m));
+      octx.textAlign = "center"; octx.textBaseline = "top";
+      octx.fillText(m.toFixed(0), X(m), plot.y + plot.h + 11);
+    }
+  }
+  octx.textAlign = "left"; octx.textBaseline = "top";
+  octx.fillStyle = ink + "0.55)";
+  octx.fillText("m", plot.x + plot.w - 12, plot.y + plot.h + 11);
+
+  /* metre grid inside the plot */
+  octx.strokeStyle = ink + "0.10)";
+  for (let m = 1; m < ROOM; m++) {
+    octx.beginPath(); octx.moveTo(X(m), plot.y); octx.lineTo(X(m), plot.y + plot.h); octx.stroke();
+    octx.beginPath(); octx.moveTo(plot.x, Y(m)); octx.lineTo(plot.x + plot.w, Y(m)); octx.stroke();
+  }
+  octx.strokeStyle = ink + "0.35)";
+  octx.strokeRect(plot.x + 0.5, plot.y + 0.5, plot.w - 1, plot.h - 1);
+
+  /* links */
+  if (state.show.links) {
+    state.links.forEach(L => {
+      if (!linkOn(L)) return;
+      const A = NODES[L.a], B = NODES[L.b], a = Math.min(1, L.atten * 1.5);
+      octx.save();
+      octx.setLineDash(a > 0.12 ? [10, 6] : [2, 6]);
+      octx.lineDashOffset = reduceMotion() ? 0 : -(time * (20 + a * 80)) % 16;
+      octx.lineWidth = a > 0.12 ? 1.6 : 1;
+      octx.strokeStyle = a > 0.12 ? tok("--hot") : ink + "0.22)";
+      octx.beginPath(); octx.moveTo(X(A.x), Y(A.y)); octx.lineTo(X(B.x), Y(B.y)); octx.stroke();
+      octx.restore();
+    });
+  }
+
+  /* trail */
+  // no trail in fingerprint mode: it jumps between spots, so a trail just
+  // draws lines across the table
+  if (state.show.trail && !state.fp && state.trail.length > 1) {
+    octx.lineCap = "round";
+    for (let i = 1; i < state.trail.length; i++) {
+      const p = state.trail[i - 1], q = state.trail[i], t = i / state.trail.length;
+      octx.lineWidth = 0.8 + t * 2.0;
+      octx.strokeStyle = ink + (t * 0.55).toFixed(3) + ")";
+      octx.beginPath(); octx.moveTo(X(p.x), Y(p.y)); octx.lineTo(X(q.x), Y(q.y)); octx.stroke();
+    }
+  }
+
+  /* estimate: survey crosshair — skipped when fingerprint mode says no hand,
+     so an empty table never shows a phantom marker */
+  if (state.fp && !state.fp.present) return;
+  const ex = X(state.est.x), ey = Y(state.est.y);
+  const r = 15 + (reduceMotion() ? 0 : Math.sin(time * 2.2) * 1.6);
+  octx.strokeStyle = "#FFFFFF"; octx.lineWidth = 1.6;
+  octx.beginPath(); octx.arc(ex, ey, r, 0, Math.PI * 2); octx.stroke();
+  octx.beginPath();
+  octx.moveTo(ex - r - 7, ey); octx.lineTo(ex - 4, ey);
+  octx.moveTo(ex + 4, ey); octx.lineTo(ex + r + 7, ey);
+  octx.moveTo(ex, ey - r - 7); octx.lineTo(ex, ey - 4);
+  octx.moveTo(ex, ey + 4); octx.lineTo(ex, ey + r + 7);
+  octx.stroke();
+  octx.fillStyle = "#FFFFFF";
+  octx.beginPath(); octx.arc(ex, ey, 2.6, 0, Math.PI * 2); octx.fill();
+  const label = state.fp ? spotName(state.fp).toUpperCase()
+                         : `${state.est.x.toFixed(2)}, ${state.est.y.toFixed(2)}`;
+  octx.font = state.fp ? '600 18px "JetBrains Mono", monospace' : '500 13px "JetBrains Mono", monospace';
+  const tw = octx.measureText(label).width;
+  let lx = ex + r + 10, ly = ey - r - 10;
+  if (lx + tw + 10 > plot.x + plot.w) lx = ex - r - 10 - tw - 8;
+  if (ly < plot.y + 6) ly = ey + r + 6;
+  octx.fillStyle = "rgba(10,12,17,0.82)";
+  octx.fillRect(lx - 4, ly - 3, tw + 8, state.fp ? 25 : 18);
+  octx.fillStyle = "#FFFFFF";
+  octx.textAlign = "left"; octx.textBaseline = "top";
+  octx.fillText(label, lx, ly);
+
+  /* nodes */
+  octx.font = '700 13px "JetBrains Mono", monospace';
+  state.nodes.forEach(n => {
+    if (!ACTIVE[n.id]) return;
+    const P = NODES[n.id];           // state.nodes carries status, NODES the position
+    const x = X(P.x), y = Y(P.y), s = 11;
+    octx.strokeStyle = n.online ? "#FFFFFF" : tok("--crit");
+    octx.lineWidth = 1.6;
+    octx.strokeRect(x - s / 2, y - s / 2, s, s);
+    octx.fillStyle = n.online ? "#FFFFFF" : tok("--crit");
+    octx.fillRect(x - 2, y - 2, 4, 4);
+    const left = P.x < ROOM / 2;
+    octx.textAlign = left ? "left" : "right";
+    octx.textBaseline = P.y < ROOM / 2 ? "top" : "bottom";
+    const tx = x + (left ? 11 : -11), ty = y + (P.y < ROOM / 2 ? 2 : -2);
+    const t = "N" + n.id, w2 = octx.measureText(t).width;
+    octx.fillStyle = "rgba(10,12,17,0.8)";
+    octx.fillRect(left ? tx - 3 : tx - w2 - 3, ty - (P.y < ROOM / 2 ? 2 : 15), w2 + 6, 17);
+    octx.fillStyle = n.online ? "#FFFFFF" : tok("--crit");
+    octx.fillText(t, tx, ty);
+  });
+
+  /* hover crosshair */
+  if (state.hover) {
+    octx.strokeStyle = ink + "0.4)";
+    octx.setLineDash([3, 4]); octx.lineWidth = 1;
+    octx.beginPath(); octx.moveTo(state.hover.px, plot.y); octx.lineTo(state.hover.px, plot.y + plot.h); octx.stroke();
+    octx.beginPath(); octx.moveTo(plot.x, state.hover.py); octx.lineTo(plot.x + plot.w, state.hover.py); octx.stroke();
+    octx.setLineDash([]);
+  }
+}
+
+/* ===== metrics ===== */
+const linkRows = document.getElementById("linkRows");
+state.links.forEach(L => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td class="id">${L.name}</td>
+    <td><svg class="spark" viewBox="0 0 80 22" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="none" stroke-width="1.8" stroke-linejoin="round"></path><circle r="2.4"></circle></svg></td>
+    <td class="n" data-a>0.00</td><td class="n" data-v>0.00</td><td class="n" data-l>0.0%</td>`;
+  linkRows.appendChild(tr);
+  L.el = { row: tr, path: tr.querySelector("path"), endp: tr.querySelector("circle"), a: tr.querySelector("[data-a]"), v: tr.querySelector("[data-v]"), l: tr.querySelector("[data-l]") };
+});
+
+const nodeCards = document.getElementById("nodeCards");
+state.nodes.forEach(n => {
+  const d = document.createElement("div");
+  d.className = "node";
+  d.innerHTML = `<span class="led live" data-led></span>
+    <span class="meta"><span class="nm">N${n.id}</span><br>
+    <span class="mac">${n.mac}</span><br>
+    <span class="st" data-st>—</span></span>`;
+  nodeCards.appendChild(d);
+  n.el = { card: d, led: d.querySelector("[data-led]"), st: d.querySelector("[data-st]") };
+});
+
+const swatches = document.getElementById("swatches"), scaleTicks = document.getElementById("scaleTicks");
+BANDS.forEach((c, i) => {
+  const s = document.createElement("span");
+  s.className = "sw"; s.style.background = hex(c);
+  s.title = `${(i / LEVELS).toFixed(2)} – ${((i + 1) / LEVELS).toFixed(2)}`;
+  swatches.appendChild(s);
+});
+for (let i = 0; i <= LEVELS; i += 2) {
+  const t = document.createElement("span");
+  t.textContent = (i / LEVELS).toFixed(2);
+  t.style.width = (i === LEVELS ? 34 : 68) + "px";
+  scaleTicks.appendChild(t);
+}
+
+const el = {};
+for (const id of ["cycleNo", "rate", "loss", "calAge", "pos", "confBar", "confVal", "speed", "srcLed", "srcLabel"]) el[id] = document.getElementById(id);
+
+function renderMetrics() {
+  el.cycleNo.textContent = state.cycle;
+  el.rate.textContent = state.rate.toFixed(1) + "/s";
+  el.loss.textContent = state.loss.toFixed(1) + "%";
+  el.calAge.textContent = state.calibrating ? "taking\u2026"
+    : state.calibratedAt ? Math.round((Date.now() - state.calibratedAt) / 1000) + "s" : "none";
+  el.pos.innerHTML = state.fp
+    ? (state.fp.present ? spotName(state.fp).toUpperCase() : "NO HAND")
+    : `${state.est.x.toFixed(2)}, ${state.est.y.toFixed(2)}<span class="u">m</span>`;
+  el.confBar.style.width = (state.est.conf * 100).toFixed(0) + "%";
+  el.confVal.textContent = state.est.conf.toFixed(2);
+  el.speed.textContent = state.est.speed.toFixed(2) + " m/s";
+
+  const hot = tok("--hot"), base = tok("--accent");
+  state.links.forEach(L => {
+    const pts = [];
+    for (let i = 0; i < L.hist.length; i++) pts.push(`${(i / (L.hist.length - 1) * 80).toFixed(1)},${(21 - Math.min(1, Math.max(0, L.hist[i])) * 19).toFixed(1)}`);
+    const c = L.atten > 0.45 ? hot : base;
+    L.el.path.setAttribute("d", "M" + pts.join("L"));
+    L.el.path.setAttribute("stroke", c);
+    L.el.endp.setAttribute("cx", 78.5);
+    L.el.endp.setAttribute("cy", (21 - Math.min(1, Math.max(0, L.hist[L.hist.length - 1])) * 19).toFixed(1));
+    L.el.endp.setAttribute("fill", c);
+    L.el.a.textContent = L.atten.toFixed(2);
+    L.el.v.textContent = L.varr.toFixed(2);
+    L.el.l.textContent = (L.loss * 100).toFixed(1) + "%";
+  });
+
+  state.nodes.forEach(n => {
+    n.el.led.className = "led " + (n.online ? "live" : "off");
+    n.el.st.textContent = n.online ? `${n.pps} pkt/s · ${n.rssi} dBm` : "offline";
+  });
+
+  drawActivity();
+}
+
+const act = document.getElementById("activity"), actx = act.getContext("2d");
+function drawActivity() {
+  const w = act.clientWidth, h = act.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (act.width !== Math.round(w * dpr) || act.height !== Math.round(h * dpr)) { act.width = Math.round(w * dpr); act.height = Math.round(h * dpr); }
+  actx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  actx.clearRect(0, 0, w, h);
+  const pad = { t: 8, b: 20, r: 34 }, H = h - pad.t - pad.b, Wd = w - pad.r;
+  const grid = isLight() ? "rgba(21,25,34,0.12)" : "rgba(233,236,242,0.12)";
+  const text = isLight() ? "rgba(21,25,34,0.6)" : "rgba(233,236,242,0.6)";
+
+  actx.font = '400 12px "JetBrains Mono", monospace';
+  actx.strokeStyle = grid; actx.lineWidth = 1;
+  actx.textAlign = "left"; actx.textBaseline = "middle"; actx.fillStyle = text;
+  for (const g of [0, 0.5, 1]) {
+    const y = pad.t + H - g * H;
+    actx.beginPath(); actx.moveTo(0, y + 0.5); actx.lineTo(Wd, y + 0.5); actx.stroke();
+    actx.fillText(g.toFixed(1), Wd + 7, y);
+  }
+
+  const A = state.activity, px = i => i / (A.length - 1) * Wd, py = v => pad.t + H - Math.max(0, Math.min(1, v)) * H;
+  actx.beginPath();
+  actx.moveTo(0, py(A[0]));
+  for (let i = 1; i < A.length; i++) actx.lineTo(px(i), py(A[i]));
+  actx.lineTo(Wd, pad.t + H); actx.lineTo(0, pad.t + H); actx.closePath();
+  actx.fillStyle = isLight() ? "rgba(59,87,216,0.14)" : "rgba(110,140,245,0.20)";
+  actx.fill();
+
+  actx.beginPath();
+  actx.moveTo(0, py(A[0]));
+  for (let i = 1; i < A.length; i++) actx.lineTo(px(i), py(A[i]));
+  actx.strokeStyle = tok("--accent"); actx.lineWidth = 2; actx.lineJoin = "round"; actx.stroke();
+
+  const lv = A[A.length - 1];
+  actx.fillStyle = tok("--hot");
+  actx.beginPath(); actx.arc(Wd - 1, py(lv), 3.4, 0, Math.PI * 2); actx.fill();
+
+  actx.fillStyle = text; actx.textAlign = "left"; actx.textBaseline = "top";
+  actx.fillText("120 cycles ago", 0, pad.t + H + 6);
+  actx.textAlign = "right";
+  actx.fillText("now", Wd, pad.t + H + 6);
+}
+
+/* ===== interaction ===== */
+over.addEventListener("pointermove", e => {
+  const r = over.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const tip = document.getElementById("tip");
+  if (px < plot.x || px > plot.x + plot.w || py < plot.y || py > plot.y + plot.h) {
+    state.hover = null; tip.hidden = true; return;
+  }
+  const mx = (px - plot.x) / plot.w * ROOM, my = (py - plot.y) / plot.h * ROOM;
+  const gx = Math.max(0, Math.min(GRID - 1, Math.floor(mx / ROOM * GRID)));
+  const gy = Math.max(0, Math.min(GRID - 1, Math.floor(my / ROOM * GRID)));
+  const v = state.grid[gy * GRID + gx];
+  state.hover = { px, py };
+  tip.hidden = false;
+  tip.style.left = px + "px";
+  tip.style.top = py + "px";
+  tip.innerHTML = `${mx.toFixed(2)}, ${my.toFixed(2)} m<br>band ${Math.min(LEVELS - 1, Math.floor(v * LEVELS))} · ${v.toFixed(3)}`;
+});
+over.addEventListener("pointerleave", () => { state.hover = null; document.getElementById("tip").hidden = true; });
+
+function toggle(id, key) {
+  const b = document.getElementById(id);
+  b.addEventListener("click", () => {
+    state.show[key] = !state.show[key];
+    b.setAttribute("aria-pressed", String(state.show[key]));
+    if (key === "trail") state.trail.length = 0;
+  });
+}
+toggle("tBands", "bands"); toggle("tFlow", "flow"); toggle("tLinks", "links"); toggle("tTrail", "trail");
+
+const urlInput = document.getElementById("wsUrl");
+// Served by the hub itself (the normal case): its own address is the right
+// one. The old fixed default, raspberrypi.local, did not match a Pi named
+// anything else, and a failed Connect left the page quietly simulating.
+const servedByHub = location.protocol === "http:" || location.protocol === "https:";
+if (servedByHub) urlInput.value = `ws://${location.host}/ws`;
+else { try { const s = localStorage.getItem("meshcue.ws"); if (s) urlInput.value = s; } catch (e) {} }
+
+let ws = null;
+const connectBtn = document.getElementById("connect");
+function setSource(kind, text) {
+  el.srcLed.className = "led " + kind;
+  el.srcLabel.textContent = text;
+  connectBtn.textContent = kind === "live" ? "Disconnect" : "Connect";
+  document.getElementById("note").hidden = kind === "live";
+}
+connectBtn.addEventListener("click", () => {
+  if (ws) { ws.close(); return; }
+  const url = urlInput.value.trim();
+  try { localStorage.setItem("meshcue.ws", url); } catch (e) {}
+  setSource("sim", "Connecting…");
+  try { ws = new WebSocket(url); } catch (e) { setSource("off", "Bad address"); ws = null; return; }
+  ws.onopen = () => { state.live = true; setSource("live", "Live · " + url.replace(/^wss?:\/\//, "")); };
+  ws.onclose = () => { ws = null; state.live = false; setSource("sim", "Simulated"); };
+  ws.onerror = () => { setSource("off", "No response — still simulating"); };
+  ws.onmessage = ev => { try { ingest(JSON.parse(ev.data)); } catch (e) {} };
+});
+// Opened from the hub: connect straight away rather than showing a simulation
+// that looks just like real data.
+if (servedByHub) setTimeout(() => connectBtn.click(), 300);
+document.getElementById("calibrate").addEventListener("click", () => {
+  if (ws && state.live) ws.send(JSON.stringify({ cmd: "calibrate" }));
+  state.calibratedAt = Date.now();
+  state.links.forEach(L => L.hist.fill(0));
+  state.activity.fill(0);
+});
+
+/* Fingerprint mode: the hub decides which trained spot the hand is on, and
+   the picture simply shows it. No physics solve runs underneath. */
+const SPOT_NAMES = { N0: "by N0", N1: "by N1", N3: "by N3", MID: "middle", TL: "top-left", T: "top", TR: "top-right", L: "left", C: "centre",
+                     R: "right", BL: "bottom-left", B: "bottom", BR: "bottom-right" };
+function spotName(fp) { return SPOT_NAMES[fp.spot] || fp.spot; }
+function showSpot(fp) {
+  const t = state.target;
+  if (!fp.present) { t.fill(0); return; }
+  const i = ROOM * INSET, span = ROOM - 2 * i;
+  // the hub sends the spot in field metres; u,v alone assume a square
+  const x = typeof fp.x === "number" ? fp.x : i + fp.u * span;
+  const y = typeof fp.y === "number" ? fp.y : i + fp.v * span;
+  const w = Math.max(ROOM * 0.16, 0.05);
+  for (let gy = 0; gy < GRID; gy++) for (let gx = 0; gx < GRID; gx++) {
+    const cx = (gx + 0.5) * ROOM / GRID, cy = (gy + 0.5) * ROOM / GRID;
+    t[gy * GRID + gx] = Math.exp(-((cx - x) ** 2 + (cy - y) ** 2) / (2 * w * w));
+  }
+}
+
+function ingest(f) {
+  if (typeof f.room === "number") setRoom(f.room);
+  if (typeof f.lambda === "number") setLambda(f.lambda);
+  if (Array.isArray(f.nodes)) setPositions(f.nodes);
+  if (Array.isArray(f.nodes)) setActive([0, 1, 2, 3].map(i => {
+    const n = f.nodes.find(m => m.id === i);
+    return !n || n.on !== false;      // an older hub sends no "on": all in use
+  }));
+  state.fp = (f.fp && typeof f.fp === "object") ? f.fp : null;
+  const hint = document.getElementById("fieldHint");
+  if (hint) hint.textContent = `${ROOM.toFixed(2)} × ${ROOM.toFixed(2)} m · ${ON.length} links · `
+    + (state.fp ? "fingerprint, trained spots" : `matched filter, ${GRID} × ${GRID} cells`);
+  if (typeof f.cycle === "number") state.cycle = f.cycle;
+  if (typeof f.rate === "number") state.rate = f.rate;
+  if (typeof f.loss === "number") state.loss = f.loss;
+  // the hub owns the baseline once we are live
+  state.calibrating = !!f.calibrating;
+  if (typeof f.baseline_age === "number") state.calibratedAt = Date.now() - f.baseline_age * 1000;
+  else if (f.baseline_age === null) state.calibratedAt = null;
+  if (Array.isArray(f.links)) f.links.forEach((L, i) => {
+    if (!state.links[i]) return;
+    state.links[i].atten = +L.atten || 0;
+    state.links[i].varr = +L.var || 0;
+    state.links[i].loss = +L.loss || 0;
+  });
+  if (Array.isArray(f.nodes)) f.nodes.forEach(n => {
+    const t = state.nodes[n.id]; if (!t) return;
+    t.online = n.online !== false; t.pps = n.pps | 0; t.rssi = n.rssi | 0;
+  });
+  if (state.fp) {
+    showSpot(state.fp);
+  } else if (Array.isArray(f.grid) && f.grid.length === GRID * GRID) {
+    for (let i = 0; i < state.target.length; i++) state.target[i] = Math.max(0, Math.min(1, f.grid[i]));
+  } else {
+    solve(Float32Array.from(state.links.map(L => L.atten)));
+  }
+}
+
+/* ===== boot ===== */
+const haveGL = initGL();
+let last = performance.now();
+function frame(now) {
+  const dtf = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  advance(dtf);
+  if (haveGL) drawGL(now / 1000); else drawFallback();
+  drawOverlay(now / 1000);
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(layout).observe(stage);
+window.addEventListener("resize", layout);
+layout();
+for (let i = 0; i < 12; i++) { solve(sim.step(0.2)); state.grid.set(state.target); }
+renderMetrics();
+setInterval(tick, 200);
+requestAnimationFrame(frame);
+setSource("sim", "Simulated");
+window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", renderMetrics);
+</script>
+
+</body>
+</html>
